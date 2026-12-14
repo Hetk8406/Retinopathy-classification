@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Retinopathy Classification Dashboard</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <script src="{{ url_for('static', filename='chart.umd.min.js') }}"></script>
+</head>
+
+<body>
+    <header class="topbar">
+        <div class="container">
+            <div class="topbar-inner">
+                <div>
+                    <h1>Retinopathy Classification Dashboard</h1>
+                    <p class="subtitle">Deep Learning Based Retinal Image Classification</p>
+                </div>
+                <nav class="nav-links">
+                    <a href="#overview">Overview</a>
+                    <a href="#predict-section">Predict</a>
+                    <a href="#model-performance">Models</a>
+                    <a href="#class-performance">Class Metrics</a>
+                    <a href="#history-section">History</a>
+                    <a href="#project-info">Project Info</a>
+                </nav>
+            </div>
+        </div>
+    </header>
+
+    <main class="container">
+        <!-- A. Overview -->
+        <section id="overview" class="section">
+            <div class="section-header">
+                <h2>Project Overview</h2>
+                <p>
+                    This local dashboard presents the results of an academic deep learning project for classifying
+                    retinal scan images into three encoded retinopathy categories (Class 0, Class 1, and Class 2)
+                    and provides live inference using the final trained MobileNetV2 Fine-Tuned model.
+                </p>
+            </div>
+
+            <div class="kpi-grid">
+                <div class="kpi-card kpi-highlight">
+                    <span class="kpi-label">Final Model</span>
+                    <span class="kpi-value">MobileNetV2 Fine-Tuned</span>
+                    <span class="kpi-note">Selected best model</span>
+                </div>
+                <div class="kpi-card">
+                    <span class="kpi-label">Test Accuracy</span>
+                    <span class="kpi-value">84.15%</span>
+                    <span class="kpi-note">Test Loss: 0.3572</span>
+                </div>
+                <div class="kpi-card">
+                    <span class="kpi-label">Macro F1-Score</span>
+                    <span class="kpi-value">0.8025</span>
+                    <span class="kpi-note">Average of the 3 class F1-scores</span>
+                </div>
+                <div class="kpi-card">
+                    <span class="kpi-label">Macro Recall</span>
+                    <span class="kpi-value">0.7961</span>
+                    <span class="kpi-note">Macro Precision: 0.8150</span>
+                </div>
+            </div>
+
+            <div class="card model-summary-box">
+                <h3>Final Model Summary</h3>
+                <p>
+                    <strong>Architecture:</strong> MobileNetV2 (ImageNet weights, <code>include_top=False</code>,
+                    input size <code>224x224x3</code>) followed by <code>GlobalAveragePooling2D</code>,
+                    <code>Dense(128, relu)</code>, <code>Dropout(0.5)</code>, and a 3-unit <code>Softmax</code> output
+                    layer.
+                    The last 25 layers of the MobileNetV2 base were unfrozen and fine-tuned using Adam
+                    (<code>lr=1e-5</code>) with class weights and early stopping.
+                </p>
+            </div>
+        </section>
+
+        <!-- D. Retinal Image Prediction (placed prominently or in logical flow; keeping clear section IDs) -->
+        <section id="predict-section" class="section">
+            <div class="section-header">
+                <h2>Retinal Image Prediction</h2>
+                <p>Upload a retina scan image to run a real-time prediction using the trained MobileNetV2 Fine-Tuned
+                    model.</p>
+            </div>
+
+            <div class="predict-grid">
+                <div class="card">
+                    <h3>1. Upload Retina Scan</h3>
+                    <div id="drop-zone" class="drop-zone" tabindex="0" role="button" aria-label="Choose a retina scan image">
+                        <input type="file" id="image-input" accept=".jpg,.jpeg,.png,.bmp,.webp" hidden>
+                        <p class="drop-title">Click to choose an image or drag and drop here</p>
+                        <p class="drop-hint">Supported formats: JPG, JPEG, PNG, BMP, WEBP</p>
+                    </div>
+
+                    <div id="file-info" class="file-info hidden">
+                        Selected file: <strong id="file-name"></strong>
+                    </div>
+
+                    <div id="preview-container" class="preview-container hidden">
+                        <img id="image-preview" src="" alt="Uploaded retina scan preview">
+                    </div>
+
+                    <div class="predict-actions">
+                        <button id="predict-btn" class="btn-primary" type="button">Predict Retinopathy</button>
+                        <button id="clear-btn" class="btn-secondary" type="button">Clear</button>
+                    </div>
+
+                    <div id="error-box" class="alert-error hidden"></div>
+                </div>
+
+                <div class="card">
+                    <h3>2. Prediction Result</h3>
+                    <div id="result-placeholder" class="result-placeholder">
+                        Upload a retina scan and click <strong>Predict Retinopathy</strong> to see the model output.
+                    </div>
+
+                    <div id="result-box" class="result-box hidden">
+                        <div class="result-main">
+                            <div>
+                                <span class="result-label">Predicted Class</span>
+                                <div id="predicted-class" class="result-class">-</div>
+                            </div>
+                            <div class="result-conf-wrap">
+                                <span class="result-label">Confidence Score</span>
+                                <div id="confidence-score" class="result-confidence">-</div>
+                            </div>
+                        </div>
+
+                        <div class="prob-section">
+                            <h4>Class Probability Breakdown</h4>
+                            <div id="prob-bars" class="prob-bars"></div>
+                        </div>
+
+                        <div class="result-meta">
+                            Predicted at: <span id="prediction-time">-</span>
+                        </div>
+                    </div>
+
+                    <div class="disclaimer">
+                        <strong>Academic Disclaimer:</strong> This tool is developed for educational and research
+                        purposes only.
+                        Its predictions are not a medical diagnosis and should not replace professional examination by a
+                        qualified eye-care specialist.
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- B. Model Performance -->
+        <section id="model-performance" class="section">
+            <div class="section-header">
+                <h2>Model Performance Comparison</h2>
+                <p>Comparison of all three experimented models evaluated on the held-out test set (265 images).</p>
+            </div>
+
+            <div class="two-col-grid">
+                <div class="card">
+                    <h3>Metrics Comparison Chart</h3>
+                    <div class="chart-wrap">
+                        <canvas id="modelComparisonChart" aria-label="Model comparison bar chart showing accuracy, macro precision, macro recall, and macro F1-score for Simple CNN, MobileNetV2 Frozen, and MobileNetV2 Fine-Tuned"></canvas>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <h3>Evaluation Summary Table</h3>
+                    <div class="table-wrap">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Model</th>
+                                    <th>Accuracy</th>
+                                    <th>Macro Precision</th>
+                                    <th>Macro Recall</th>
+                                    <th>Macro F1</th>
+                                    <th>Test Loss</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td>Simple CNN</td>
+                                    <td>69.06%</td>
+                                    <td>0.5898</td>
+                                    <td>0.6012</td>
+                                    <td>0.5828</td>
+                                    <td>0.6049</td>
+                                </tr>
+                                <tr>
+                                    <td>MobileNetV2 Frozen</td>
+                                    <td>83.77%</td>
+                                    <td>0.8151</td>
+                                    <td>0.7922</td>
+                                    <td>0.8000</td>
+                                    <td>0.3616</td>
+                                </tr>
+                                <tr class="row-selected">
+                                    <td>
+                                        MobileNetV2 Fine-Tuned
+                                        <span class="badge-selected">Selected</span>
+                                    </td>
+                                    <td><strong>84.15%</strong></td>
+                                    <td><strong>0.8150</strong></td>
+                                    <td><strong>0.7961</strong></td>
+                                    <td><strong>0.8025</strong></td>
+                                    <td><strong>0.3572</strong></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <p class="table-note">
+                        Models are ranked using Macro F1-Score because the dataset is imbalanced across the three
+                        classes.
+                    </p>
+                </div>
+            </div>
+        </section>
+
+        <!-- C. Class-Wise Performance -->
+        <section id="class-performance" class="section">
+            <div class="section-header">
+                <h2>Class-Wise Performance (MobileNetV2 Fine-Tuned)</h2>
+                <p>
+                    Per-class precision, recall, and F1-score on the test set using the encoded labels from the dataset
+                    (Class 0, Class 1, Class 2).
+                </p>
+            </div>
+
+            <div class="two-col-grid">
+                <div class="card">
+                    <h3>Class-Wise Precision, Recall &amp; F1-Score</h3>
+                    <div class="chart-wrap">
+                        <canvas id="classPerformanceChart" aria-label="Class-wise performance bar chart showing precision, recall, and F1-score for Class 0, Class 1, and Class 2"></canvas>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <h3>Classification Report Breakdown</h3>
+                    <div class="table-wrap">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Class Label</th>
+                                    <th>Precision</th>
+                                    <th>Recall</th>
+                                    <th>F1-Score</th>
+                                    <th>Support</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td>Class 0</td>
+                                    <td>0.94</td>
+                                    <td>0.98</td>
+                                    <td>0.96</td>
+                                    <td>122</td>
+                                </tr>
+                                <tr>
+                                    <td>Class 1</td>
+                                    <td>0.74</td>
+                                    <td>0.79</td>
+                                    <td>0.76</td>
+                                    <td>86</td>
+                                </tr>
+                                <tr>
+                                    <td>Class 2</td>
+                                    <td>0.76</td>
+                                    <td>0.61</td>
+                                    <td>0.68</td>
+                                    <td>57</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <p class="table-note">
+                        <strong>Recall focus:</strong> Class 2 has the lowest recall (0.61) and the fewest images
+                        (269 in train). On the test set, 22 of the 57 Class 2 images were predicted as Class 1
+                        (confusion matrix: Class 0 = 120/2/0, Class 1 = 7/68/11, Class 2 = 0/22/35). Low recall on a
+                        class means more of its images get missed.
+                    </p>
+                    <p class="table-note">
+                        The original CSV labels were 1, 2, 3 and were shifted to 0, 1, 2 for training
+                        (Class 0 = CSV label 1, Class 1 = CSV label 2, Class 2 = CSV label 3). The CSV has no class names.
+                    </p>
+                </div>
+            </div>
+        </section>
+
+        <!-- E. Prediction History -->
+        <section id="history-section" class="section">
+            <div class="section-header">
+                <h2>Session Prediction History</h2>
+                <p>Predictions made during the current local server session (stored in memory).</p>
+            </div>
+
+            <div class="card">
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Filename</th>
+                                <th>Predicted Class</th>
+                                <th>Confidence</th>
+                                <th>Prediction Time</th>
+                            </tr>
+                        </thead>
+                        <tbody id="history-body">
+                            <tr id="history-empty">
+                                <td colspan="4" class="empty-cell">No predictions made in this session yet.</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- F. Project Information -->
+        <section id="project-info" class="section">
+            <div class="section-header">
+                <h2>Project Information</h2>
+                <p>Summary of the dataset, preprocessing pipeline, model selection, and limitations.</p>
+            </div>
+
+            <div class="info-grid">
+                <div class="card info-card">
+                    <h3>Project Objective</h3>
+                    <p>
+                        Build an automated image classification pipeline that takes a retinal fundus scan and predicts
+                        its
+                        retinopathy category to assist with early screening research.
+                    </p>
+                </div>
+
+                <div class="card info-card">
+                    <h3>Dataset Overview</h3>
+                    <p>
+                        1,764 retinal scan images stored in <code>images/</code> with labels in
+                        <code>data_all.csv</code>
+                        across 3 encoded classes (Class 0: 811, Class 1: 569, Class 2: 384). Split 70/15/15 (1,234
+                        train, 265 validation, 265 test) using stratified sampling.
+                    </p>
+                    <p class="table-note">
+                        The original CSV labels were 1, 2, 3 and were shifted to 0, 1, 2 for training
+                        (Class 0 = CSV label 1, Class 1 = CSV label 2, Class 2 = CSV label 3). The CSV has no class names.
+                    </p>
+                </div>
+
+                <div class="card info-card">
+                    <h3>Image Preprocessing</h3>
+                    <p>
+                        Images are loaded in RGB. The Simple CNN used simple <code>/255</code> scaling at
+                        <code>128x128</code>, while MobileNetV2 used <code>preprocess_input</code> at
+                        <code>224x224</code>. Class weights were computed from the training set to address class imbalance.
+                    </p>
+                </div>
+
+                <div class="card info-card">
+                    <h3>Models Experimented With</h3>
+                    <p>
+                        1) A 3-block Simple CNN trained from scratch, 2) MobileNetV2 with ImageNet weights and a frozen
+                        base,
+                        and 3) MobileNetV2 with the last 25 layers unfrozen and fine-tuned at a low learning rate
+                        (<code>1e-5</code>).
+                    </p>
+                </div>
+
+                <div class="card info-card">
+                    <h3>Why MobileNetV2 Fine-Tuned Was Selected</h3>
+                    <p>
+                        It had the best Macro F1-Score (0.8025), accuracy (84.15%), Macro Recall (0.7961), and lowest
+                        test loss (0.3572). However, it is only slightly better than the frozen model (1 test image
+                        difference, 83.77% vs 84.15%), and both are far better than the Simple CNN (69.06%).
+                    </p>
+                </div>
+
+                <div class="card info-card">
+                    <h3>Current Limitations</h3>
+                    <p>
+                        Class 2 has fewer images (384 in total, 269 in train) and lower recall (0.61). This is a small
+                        dataset (1,764 images) with a single train/val/test split, and the final model was picked using
+                        test-set Macro F1. Confidence is a softmax score, not a calibrated probability, and the model is
+                        not clinically validated. The CSV uses numeric labels without class names, and dark or unevenly
+                        lit scans appear to cause confusion between adjacent classes.
+                    </p>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer class="footer">
+        <div class="container">
+            Retinopathy Classification Dashboard
+        </div>
+    </footer>
+
+    <script src="{{ url_for('static', filename='script.js') }}"></script>
+</body>
+
+</html>

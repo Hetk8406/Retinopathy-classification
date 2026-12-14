@@ -1,0 +1,8 @@
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+best_cnn.keras
+best_mobilenet.keras
+best_mobilenet_finetuned.keras
+images/
+data_all.csv
