@@ -1,6 +1,16 @@
 __pycache__/
 *.pyc
 .ipynb_checkpoints/
+.env
+.env.*
+venv/
+.venv/
+.vscode/
+.idea/
+.DS_Store
+*.log
+.gemini/
+.agent/
 best_cnn.keras
 best_mobilenet.keras
 best_mobilenet_finetuned.keras

@@ -53,7 +53,8 @@ Retinopathy-classification/
 ├── retinopathy_model.keras             # Final trained MobileNetV2 Fine-Tuned model
 ├── class_indices.json                  # Encoded class index mapping
 ├── data_all.csv                        # (Not tracked) Image filenames and encoded labels from course dataset
-├── requirements.txt                    # Python dependencies
+├── requirements.txt                    # Python dependencies for the dashboard
+├── requirements-notebook.txt           # Extra dependencies for re-running the notebook
 ├── images/                             # (Not tracked) Retina scan dataset (1,764 images) from course dataset
 ├── templates/
 │   └── index.html                      # Dashboard HTML
@@ -78,7 +79,10 @@ Retinopathy-classification/
    ```
 
 3. **Optional — Re-run the training notebook:**
-   The dataset (`images/` and `data_all.csv`) is not included in this repository. Download the dataset from your course project link and place `data_all.csv` and the `images/` folder in the project root before running `retinopathy_classification.ipynb`.
+   The dataset (`images/` and `data_all.csv`) is not included in this repository. Download the dataset from your course project link, place `data_all.csv` and `images/` in the project root, and install the extra notebook packages (`pandas`, `matplotlib`, `seaborn`, `opencv-python`, `scikit-learn`):
+   ```bash
+   pip install -r requirements-notebook.txt
+   ```
 
 4. The Flask server starts at `http://127.0.0.1:5000` and opens automatically in your default browser. Press `Ctrl+C` in the terminal to stop it.
 
